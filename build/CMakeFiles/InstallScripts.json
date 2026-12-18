@@ -1,7 +1,7 @@
 {
 	"InstallScripts" : 
 	[
-		"/home/toler/CLionProjects/Iterpreter26/build/cmake_install.cmake"
+		"/home/toler/Projects/CLionProjects/interpreter/build/cmake_install.cmake"
 	],
 	"Parallel" : false
 }

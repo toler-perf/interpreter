@@ -1,5 +1,6 @@
 // Common.cpp — реализация общих типов и вывода ошибок (см. Common.h).
 #include "Common.h"
+#include <cstdio>
 
 // Форматирует позицию для сообщений об ошибках.
 std::string Position::ToString() const {
@@ -41,21 +42,66 @@ SemanticException::SemanticException(const std::string& msg, const Position& p)
     throw SemanticException(message, pos);
 }
 
-// Печатает диагностику в человекочитаемом виде:
-//
-//     y = 10 @
-//             ^
-//     Ошибка ... Line 1, Col 8: сообщение
-//
-// Позиции в Position нумеруются с 1, а индексы строк/столбцов в C++ — с 0,
-// поэтому здесь выполняется соответствующее вычитание единицы.
-void OutputError(const std::string& prefix, const BaseCompilerException& e, const std::vector<std::string>& lines) {
+static std::string JsonEscape(const std::string& s) {
+    std::string out;
+    out.reserve(s.size() + 8);
+    for (unsigned char c : s) {
+        switch (c) {
+            case '\\': out += "\\\\"; break;
+            case '"': out += "\\\""; break;
+            case '\n': out += "\\n"; break;
+            case '\r': out += "\\r"; break;
+            case '\t': out += "\\t"; break;
+            default:
+                if (c < 0x20) {
+                    char buf[7];
+                    std::snprintf(buf, sizeof(buf), "\\u%04x", static_cast<unsigned>(c));
+                    out += buf;
+                } else {
+                    out += static_cast<char>(c);
+                }
+                break;
+        }
+    }
+    return out;
+}
+
+// Печатает диагностику. Формат зависит от параметра format.
+// Human: строка исходника + каретка + сообщение.
+// Line:  file:line:col: stage: message
+// Json:  {"file":"...","line":N,"col":N,"stage":"...","message":"..."}
+void OutputError(const std::string& prefix, const BaseCompilerException& e,
+                 const std::vector<std::string>& lines, std::ostream& out,
+                 const std::string& filename, ErrorFormat format) {
+    const std::string file = filename.empty() ? "<input>" : filename;
+
+    if (format == ErrorFormat::Json) {
+        out << "{\"file\":\"" << JsonEscape(file) << "\""
+            << ",\"line\":" << e.Pos.Line
+            << ",\"col\":" << e.Pos.Col
+            << ",\"stage\":\"" << JsonEscape(prefix) << "\""
+            << ",\"message\":\"" << JsonEscape(e.what()) << "\""
+            << "}\n";
+        return;
+    }
+
+    if (format == ErrorFormat::Line) {
+        out << file << ":" << e.Pos.Line << ":" << e.Pos.Col << ": "
+            << prefix << ": " << e.what() << "\n";
+        return;
+    }
+
     int lineIdx = e.Pos.Line - 1;
     // Печатаем фрагмент исходника только если позиция попадает в существующую строку.
     if (lineIdx >= 0 && lineIdx < static_cast<int>(lines.size())) {
-        std::cout << lines[lineIdx] << "\n";
+        out << lines[lineIdx] << "\n";
         // Отступ из (Col - 1) пробелов ставит ^ точно под ошибочный символ.
-        std::cout << std::string(e.Pos.Col - 1, ' ') << "^\n";
+        if (e.Pos.Col > 0) {
+            out << std::string(static_cast<size_t>(e.Pos.Col - 1), ' ') << "^\n";
+        }
     }
-    std::cout << prefix << " " << e.Pos.ToString() << ": " << e.what() << "\n";
+    if (!filename.empty()) {
+        out << filename << ":";
+    }
+    out << prefix << " " << e.Pos.ToString() << ": " << e.what() << "\n";
 }

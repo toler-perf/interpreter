@@ -1,15 +1,15 @@
-# Сборочный скрипт проекта Iterpreter26.
+# Сборочный скрипт проекта interpreter.
 #
 # Проект — учебный интерпретатор: лексер, рекурсивный парсер,
 # AST и pretty printer. Внешних зависимостей нет, достаточно C++20.
 cmake_minimum_required(VERSION 4.3)
-project(Iterpreter26)
+project(interpreter)
 
 # Используем C++20 (нужны std::variant, std::make_unique и т.п.).
 set(CMAKE_CXX_STANDARD 20)
 
 # Все исходники перечислены явно, чтобы проект собирался без glob-шаблонов.
-add_executable(Iterpreter26 main.cpp
+add_executable(interpreter main.cpp
         Common.cpp
         Common.h
         LexUnitBase.cpp
@@ -30,3 +30,6 @@ add_executable(Iterpreter26 main.cpp
         SemanticCheck.cpp
         SemanticCheck.h
         Interpreter.cpp)
+
+include(GNUInstallDirs)
+install(TARGETS interpreter RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

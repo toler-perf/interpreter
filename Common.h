@@ -124,7 +124,19 @@ public:
 
 [[noreturn]] void SemanticError(const std::string& message, const Position& pos);
 
-// Печатает ошибку в stdout: строку исходника, «каретку» ^ под проблемным символом
-// и затем строку с префиксом, позицией и сообщением.
-// lines — исходный текст, разбитый на строки (см. ILexer::GetLines).
-void OutputError(const std::string& prefix, const BaseCompilerException& e, const std::vector<std::string>& lines);
+// Формат вывода диагностики.
+// Human — человекочитаемый (строка исходника + каретка).
+// Line  — стабильный однострочный формат: file:line:col: stage: message
+// Json  — один JSON-объект (удобно для интеграции с IDE).
+enum class ErrorFormat {
+    Human,
+    Line,
+    Json
+};
+
+// Печатает ошибку диагностики.
+// По умолчанию пишет в stderr, чтобы stdout оставался каналом вывода программы.
+void OutputError(const std::string& prefix, const BaseCompilerException& e,
+                 const std::vector<std::string>& lines, std::ostream& out = std::cerr,
+                 const std::string& filename = "",
+                 ErrorFormat format = ErrorFormat::Human);
