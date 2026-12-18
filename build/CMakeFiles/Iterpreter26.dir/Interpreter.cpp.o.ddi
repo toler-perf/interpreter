@@ -1,0 +1,11 @@
+{
+"rules": [
+{
+"primary-output": "CMakeFiles/Iterpreter26.dir/Interpreter.cpp.o",
+"requires": [
+]
+}
+],
+"version": 0,
+"revision": 0
+}

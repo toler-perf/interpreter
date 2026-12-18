@@ -1,0 +1,11 @@
+{
+"rules": [
+{
+"primary-output": "CMakeFiles/Iterpreter26.dir/CalcTypes.cpp.o",
+"requires": [
+]
+}
+],
+"version": 0,
+"revision": 0
+}
