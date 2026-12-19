@@ -42,6 +42,9 @@ void SemanticCheckVisitor::VisitId(IdNode& n) {
     if (sym->Kind != SymbolKind::VarName) {
         SemanticError("'" + n.Name + "' не является переменной", n.Pos);
     }
+    if (!Initialized.contains(sym->VarIndex)) {
+        SemanticError("Переменная '" + n.Name + "' может быть не инициализирована", n.Pos);
+    }
     n.VarIndex = sym->VarIndex;
 }
 
@@ -57,32 +60,41 @@ void SemanticCheckVisitor::VisitAssign(AssignNode& n) {
     if (target == nullptr) {
         Symbols.DeclareVariable(n.Ident->Name, exprType);
         target = Symbols.Find(n.Ident->Name);
-        n.Ident->VarIndex = target->VarIndex;
-        return;
-    }
-
-    if (target->Kind != SymbolKind::VarName) {
+    } else if (target->Kind != SymbolKind::VarName) {
         SemanticError("'" + n.Ident->Name + "' не является именем переменной",
                       n.Ident->Pos);
+    } else {
+        CheckExpressionType(*n.Expr, target->Type);
     }
-
-    CheckExpressionType(*n.Expr, target->Type);
     n.Ident->VarIndex = target->VarIndex;
+    Initialized.insert(target->VarIndex);
 }
 
 void SemanticCheckVisitor::VisitIf(IfNode& n) {
     n.Condition->Visit(*this);
     CheckExpressionType(*n.Condition, SemanticType::BoolType);
 
+    auto before = Initialized;
     n.ThenStat->Visit(*this);
+    auto afterThen = std::move(Initialized);
+    Initialized = std::move(before);
     if (n.ElseStat) n.ElseStat->Visit(*this);
+
+    // Для литерала известна выбранная ветвь. В остальных случаях берём пересечение.
+    if (const auto* literal = dynamic_cast<const BoolNode*>(n.Condition.get())) {
+        if (literal->Value) Initialized = std::move(afterThen);
+    } else {
+        std::erase_if(Initialized, [&](int index) { return !afterThen.contains(index); });
+    }
 }
 
 void SemanticCheckVisitor::VisitWhile(WhileNode& n) {
     n.Condition->Visit(*this);
     CheckExpressionType(*n.Condition, SemanticType::BoolType);
 
+    auto before = Initialized;
     n.Stat->Visit(*this);
+    Initialized = std::move(before); // Цикл может не выполниться ни разу.
 }
 
 void SemanticCheckVisitor::CheckCallArguments(ExprListNode& args, const SymbolInfo& sym,

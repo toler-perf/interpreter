@@ -4,10 +4,13 @@
 #include "AutoVisitor.h"
 #include "CalcTypes.h"
 #include "SymbolTable.h"
+#include <unordered_set>
 
 class SemanticCheckVisitor : public AutoVisitor {
 private:
     SymbolTable Symbols;
+    // Индексы переменных, получивших значение на всех путях до текущей точки.
+    std::unordered_set<int> Initialized;
 
     // Возвращает true, если типы совместимы; иначе бросает SemanticException.
     bool CheckExpressionType(ExprNode& ex, SemanticType expectedType);

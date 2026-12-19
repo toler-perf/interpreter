@@ -1,7 +1,0 @@
-/home/toler/Projects/CLionProjects/interpreter/build/CMakeFiles/interpreter.dir
-/home/toler/Projects/CLionProjects/interpreter/build/CMakeFiles/edit_cache.dir
-/home/toler/Projects/CLionProjects/interpreter/build/CMakeFiles/rebuild_cache.dir
-/home/toler/Projects/CLionProjects/interpreter/build/CMakeFiles/list_install_components.dir
-/home/toler/Projects/CLionProjects/interpreter/build/CMakeFiles/install.dir
-/home/toler/Projects/CLionProjects/interpreter/build/CMakeFiles/install/local.dir
-/home/toler/Projects/CLionProjects/interpreter/build/CMakeFiles/install/strip.dir

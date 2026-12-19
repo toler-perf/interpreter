@@ -29,24 +29,18 @@ TokenT<TokenType> Lexer::ScanString() {
 }
 
 // Число с точкой трактуем как double, иначе — как int.
-// std::stoi/stod могут бросить исключения при переполнении или неверном формате,
-// поэтому они преобразуются в понятные лексические ошибки с позицией.
 TokenT<TokenType> Lexer::ScanNumber() {
-    std::string numberStr = ReadNumber();
-    if (numberStr.find('.') != std::string::npos) {
-        double val = std::stod(numberStr);
-        return MakeToken(TokenType::DoubleLiteral, val);
-    } else {
-        try {
-            int n = std::stoi(numberStr);
-            return MakeToken(TokenType::Int, n);
-        } catch (const std::out_of_range&) {
-            LexerError("Слишком большое целое число", tokenPos);
-        } catch (const std::invalid_argument&) {
-            LexerError("Неверный формат числа", tokenPos);
-        }
+    const std::string number = ReadNumber();
+    const bool real = number.find('.') != std::string::npos;
+    try {
+        if (real) return MakeToken(TokenType::DoubleLiteral, std::stod(number));
+        return MakeToken(TokenType::Int, static_cast<int64_t>(std::stoll(number)));
+    } catch (const std::out_of_range&) {
+        LexerError(real ? "Вещественное число вне допустимого диапазона"
+                        : "Слишком большое целое число", tokenPos);
+    } catch (const std::invalid_argument&) {
+        LexerError("Неверный формат числа", tokenPos);
     }
-    return MakeToken(TokenType::Int, 0); // Недостижимый код
 }
 
 // Распознавание одиночных символов и операторов.

@@ -1,83 +1,63 @@
-# CLI smoke test
+# Проверка интерпретатора
 
-`cli_smoke.itr` — небольшой сценарий для ручной проверки CLI-интерпретатора (арифметика, строки, bool, переменные, if/while, print/println).
+Выполните [сборку](../README.md) и запускайте команды из корня репозитория. Примеры ниже рассчитаны на Bash.
 
-## 1. Сборка
-
-```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
-```
-
-Бинарник: `./build/interpreter`
-
-## 2. Базовый запуск файла
+## Автоматические проверки
 
 ```bash
-./build/interpreter tests/cli_smoke.itr
+ctest --test-dir build --output-on-failure
 ```
 
-## 3. Проверка, что диагностика идёт в stderr, а stdout чистый
+Тест `cli_regressions` запускает [набор сценариев](regressions.cmake) и сверяет коды завершения, вывод и поля JSON. Он проверяет инициализацию переменных в ветвлениях и циклах, диапазоны литералов, целочисленную арифметику и позиции ошибок в UTF-8. Если CTest не находит тестов, проверьте, что при настройке CMake включён `BUILD_TESTING` (включён по умолчанию).
+
+## Запуск файла и проверка потоков
+
+[cli_smoke.itr](cli_smoke.itr) читает одно целое число, выводит его, затем выполняет арифметические операции и цикл. Для проверки используем число `42`.
 
 ```bash
-./build/interpreter --error-format=human tests/cli_smoke.itr 1>outputs/out.txt 2>outputs/err.txt
-echo "exit:$?"
-echo "stderr:"; cat err.txt
-echo "stdout:"; cat out.txt
+mkdir -p outputs
+printf '42\n' | ./build/interpreter tests/cli_smoke.itr >outputs/out.txt 2>outputs/err.txt
+echo "$?"
+cat outputs/out.txt
+cat outputs/err.txt
 ```
 
-Ожидается: `exit:0`, `stderr` пустой, `stdout` содержит вывод программы.
+Ожидается код `0` и пустой файл `outputs/err.txt`. Содержимое `outputs/out.txt` включает пустую строку после второй тройки.
 
-## 4. Проверка режима `--check` (без выполнения)
+```text
+42
+14
+3
+3
+
+15.5
+15
+```
+
+Проверка без исполнения завершается с кодом `0`, не запрашивает число и ничего не выводит.
 
 ```bash
 ./build/interpreter --check tests/cli_smoke.itr
-echo "exit:$?"
 ```
 
-Ожидается: `exit:0` и пустой вывод (программа не выполняется).
+## Программа и данные через stdin
 
-## 5. Проверка `-e` и stdin
+В первом случае через стандартный ввод передаётся код программы. Во втором случае код передаётся через `-e`, а стандартный ввод используется для данных.
 
 ```bash
-./build/interpreter -e 'println(2+2)'
 printf 'println(7*3)\n' | ./build/interpreter
-```
-
-Ожидается: `4` и `21`.
-
-## 6. Проверка ввода (`readInt/readLine/readDouble`) через pipe
-
-```bash
 printf 'Alice\n20\n3.5\n' | ./build/interpreter -e 'name=readLine(); age=readInt(); x=readDouble(); println(name); println(age+1); println(x+0.5)'
 ```
 
-Ожидается:
+Первая команда выводит `21`. Вторая выводит `Alice`, `21` и `4` на отдельных строках.
 
-```text
-Alice
-21
-4
-```
-
-## 7. Проверка формата ошибок
+## Ошибка синтаксиса
 
 ```bash
-./build/interpreter --error-format=line -e 'x = ;' 1>outputs/out.txt 2>outputs/err.txt
-echo "exit:$?"
-cat err.txt
+mkdir -p outputs
+./build/interpreter --error-format=line -e 'x = ;' >outputs/out.txt 2>outputs/err.txt
+echo "$?"
+cat outputs/err.txt
 ```
 
-Ожидается: `exit:1`, `out.txt` пустой, в `err.txt` строка вида:
-
-```text
-<expr>:1:5: Syntax error: ...
-```
-
-JSON-формат:
-
-```bash
-./build/interpreter --error-format=json -e 'x = ;'
-```
-
-Ожидается JSON-объект с полями `file,line,col,stage,message`.
+Ожидается код `1`. Файл `outputs/out.txt` пуст, а строка в `outputs/err.txt` начинается с `<expr>:1:5: Syntax error:`. Для проверки машинного формата см. [пример JSON](../docs/CLI.md).

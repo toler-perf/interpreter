@@ -139,7 +139,6 @@ public:
               std::string op, Position pos = {});
     NodeKind Kind() const override { return NodeKind::BinOp; }
     RuntimeValue eval(ExecutionContext& ctx) const override;
-    bool tryEvalNumber(ExecutionContext& ctx, double& out) const override;
 };
 
 // Последовательность операторов (тело программы или блок в фигурных скобках).
@@ -165,9 +164,9 @@ public:
 // Целочисленный литерал.
 class IntNode : public ExprNode {
 public:
-    int Value;
+    int64_t Value;
 
-    IntNode(int value, Position pos = {});
+    IntNode(int64_t value, Position pos = {});
     NodeKind Kind() const override { return NodeKind::Int; }
     RuntimeValue eval(ExecutionContext& ctx) const override;
     bool tryEvalNumber(ExecutionContext& ctx, double& out) const override;
@@ -216,7 +215,7 @@ public:
     bool tryEvalNumber(ExecutionContext& ctx, double& out) const override;
 };
 
-// Присваивание: Ident := Expr.
+// Присваивание: Ident = Expr.
 class AssignNode : public StatementNode {
 public:
     std::unique_ptr<IdNode> Ident;   // Куда присваиваем

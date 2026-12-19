@@ -10,7 +10,7 @@ TokenT<TTok>::TokenT() = default;
 
 // Основной конструктор токена: тип + позиция + значение.
 template <typename TTok>
-TokenT<TTok>::TokenT(TTok typ, Position pos, std::variant<std::string, int, double> value)
+TokenT<TTok>::TokenT(TTok typ, Position pos, std::variant<std::string, int64_t, double> value)
     : Typ(typ), Pos(pos), Value(value) {}
 
 // Перегрузки ниже позволяют создавать токен, не указывая тип variant вручную:
@@ -20,7 +20,7 @@ TokenT<TTok>::TokenT(TTok typ, Position pos, const std::string& value)
     : Typ(typ), Pos(pos), Value(value) {}
 
 template <typename TTok>
-TokenT<TTok>::TokenT(TTok typ, Position pos, int value)
+TokenT<TTok>::TokenT(TTok typ, Position pos, int64_t value)
     : Typ(typ), Pos(pos), Value(value) {}
 
 template <typename TTok>
@@ -91,14 +91,18 @@ char LexerBase<TTok>::NextChar() {
         line += 1;
         column = 1;
     } else {
-        column += 1;
+        // Курсор идёт по байтам UTF-8, столбец — по единицам UTF-16 для .NET.
+        const auto byte = static_cast<unsigned char>(result);
+        if ((byte & 0xC0) != 0x80) {
+            column += byte >= 0xF0 ? 2 : 1;
+        }
     }
     cur += 1;
     return result;
 }
 
 // Условное «съедание» символа: используется для двухсимвольных операторов
-// (==, <=, := и т.п.) и для проверки закрывающей кавычки.
+// (==, <=, != и т.п.) и для проверки закрывающей кавычки.
 template <typename TTok>
 bool LexerBase<TTok>::IsMatch(char expected) {
     if (PeekChar() != expected) return false;
@@ -191,7 +195,7 @@ TokenT<TTok> LexerBase<TTok>::MakeToken(TTok tt, const std::string& value) {
 }
 
 template <typename TTok>
-TokenT<TTok> LexerBase<TTok>::MakeToken(TTok tt, int value) {
+TokenT<TTok> LexerBase<TTok>::MakeToken(TTok tt, int64_t value) {
     return TokenT<TTok>(tt, tokenPos, value);
 }
 

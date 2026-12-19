@@ -1,10 +1,10 @@
 // main.cpp — точка входа CLI-интерпретатора.
 //
 // Режимы:
-//   Iterpreter26 <file.itr>                 выполнить файл
-//   Iterpreter26 -e "<code>"                выполнить строку кода
-//   Iterpreter26                            читать программу из stdin
-//   Iterpreter26 -                          читать программу из stdin
+//   interpreter <file.itr>                 выполнить файл
+//   interpreter -e "<code>"                выполнить строку кода
+//   interpreter                            читать программу из stdin
+//   interpreter -                          читать программу из stdin
 //
 // Опции:
 //   --ast                 вывести AST (в stdout) перед выполнением

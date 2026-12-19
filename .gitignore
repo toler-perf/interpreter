@@ -1,4 +1,14 @@
-# Folders
+# Локальные настройки IDE
 .idea/
 .vscode/
-outputs/
+.vs/
+
+# Каталоги сборки CMake
+/build/
+/build-*/
+/cmake-build-*/
+/out/
+/CMakeUserPresets.json
+
+# Результаты ручных проверок
+/outputs/

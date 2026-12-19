@@ -1,7 +1,0 @@
-{
-	"InstallScripts" : 
-	[
-		"/home/toler/Projects/CLionProjects/interpreter/build/cmake_install.cmake"
-	],
-	"Parallel" : false
-}

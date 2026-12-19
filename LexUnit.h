@@ -6,7 +6,7 @@
 //   * распознавание идентификаторов, чисел, строк и операторов.
 //
 // Поддерживается синтаксис в духе PascalABC.NET:
-//   if/then/else, while/do, :=, арифметика, сравнения, вызовы процедур и функций.
+//   if/then/else, while/do, =, арифметика, сравнения, вызовы процедур и функций.
 #pragma once
 #include "LexUnitBase.h"
 #include <unordered_map>
@@ -49,7 +49,7 @@ private:
     // Односимвольные токены (скобки, запятая, точка с запятой и т.п.).
     std::unordered_map<char, TokenType> SingleChar;
 
-    // Вспомогательная функция для операторов вида :=, ==, <=:
+    // Вспомогательная функция для операторов вида ==, !=, <=:
     // если следующий символ next, возвращает токен two, иначе — one.
     TokenT<TokenType> OneOrTwo(char next, TokenType two, TokenType one);
 

@@ -19,22 +19,22 @@
 // Один токен: тип, позиция в исходнике и необязательное значение.
 // Value хранится в std::variant, потому что литералы бывают разных типов:
 //   * std::string — идентификаторы, строки, текст операторов;
-//   * int         — целочисленные литералы;
+//   * int64_t     — целочисленные литералы;
 //   * double      — вещественные литералы.
 template <typename TTok>
 struct TokenT {
     TTok Typ;                                        // Тип токена (enum конкретного языка)
     Position Pos;                                    // Где токен начинается
-    std::variant<std::string, int, double> Value;    // Полезная нагрузка токена
+    std::variant<std::string, int64_t, double> Value;    // Полезная нагрузка токена
 
     // Конструктор по умолчанию нужен парсеру: curToken создаётся до первого чтения.
     TokenT();
 
-    TokenT(TTok typ, Position pos, std::variant<std::string, int, double> value);
+    TokenT(TTok typ, Position pos, std::variant<std::string, int64_t, double> value);
 
     TokenT(TTok typ, Position pos, const std::string& value);
 
-    TokenT(TTok typ, Position pos, int value);
+    TokenT(TTok typ, Position pos, int64_t value);
 
     TokenT(TTok typ, Position pos, double value);
 };
@@ -128,7 +128,7 @@ protected:
 
     TokenT<TTok> MakeToken(TTok tt, const std::string& value);
 
-    TokenT<TTok> MakeToken(TTok tt, int value);
+    TokenT<TTok> MakeToken(TTok tt, int64_t value);
 
     TokenT<TTok> MakeToken(TTok tt, double value);
 

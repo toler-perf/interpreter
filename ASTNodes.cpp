@@ -6,6 +6,7 @@
 #include "ASTNodes.h"
 #include "Interpreter.h"
 #include <cmath>
+#include <limits>
 
 BinOpNode::BinOpNode(std::unique_ptr<ExprNode> left, std::unique_ptr<ExprNode> right,
                      std::string op, Position pos)
@@ -23,7 +24,7 @@ void ExprListNode::Add(std::unique_ptr<ExprNode> ex) {
     Lst.push_back(std::move(ex));
 }
 
-IntNode::IntNode(int value, Position pos) : Value(value) {
+IntNode::IntNode(int64_t value, Position pos) : Value(value) {
     Pos = pos;
 }
 
@@ -133,17 +134,26 @@ bool IdNode::tryEvalNumber(ExecutionContext& ctx, double& out) const {
 
 static RuntimeValue MakeBool(bool v) { return RuntimeValue::MakeBool(v); }
 
-bool BinOpNode::tryEvalNumber(ExecutionContext& ctx, double& out) const {
-    const std::string& op = Op;
-    if (op != "+" && op != "-" && op != "*" && op != "/") return false;
-    double l = 0.0, r = 0.0;
-    if (!Left->tryEvalNumber(ctx, l) || !Right->tryEvalNumber(ctx, r)) return false;
-    if (op == "+") { out = l + r; return true; }
-    if (op == "-") { out = l - r; return true; }
-    if (op == "*") { out = l * r; return true; }
-    if (r == 0.0) SemanticError("Деление на ноль", Pos);
-    out = l / r;
-    return true;
+// Проверяем границы до операции, чтобы само вычисление не переполнило int64_t.
+static int64_t CheckedArithmetic(int64_t a, int64_t b, const std::string& op, Position pos) {
+    constexpr auto low = std::numeric_limits<int64_t>::min();
+    constexpr auto high = std::numeric_limits<int64_t>::max();
+    if (op == "+") {
+        if ((b > 0 && a > high - b) || (b < 0 && a < low - b))
+            SemanticError("Переполнение при сложении целых чисел", pos);
+        return a + b;
+    }
+    if (op == "-") {
+        if ((b > 0 && a < low + b) || (b < 0 && a > high + b))
+            SemanticError("Переполнение при вычитании целых чисел", pos);
+        return a - b;
+    }
+    if (a == 0 || b == 0) return 0;
+    const bool overflow = a > 0
+        ? (b > 0 ? a > high / b : b < low / a)
+        : (b > 0 ? a < low / b : a < high / b);
+    if (overflow) SemanticError("Переполнение при умножении целых чисел", pos);
+    return a * b;
 }
 
 RuntimeValue BinOpNode::eval(ExecutionContext& ctx) const {
@@ -157,9 +167,7 @@ RuntimeValue BinOpNode::eval(ExecutionContext& ctx) const {
         if (lv.IsInt() && rv.IsInt()) {
             const int64_t a = lv.num.i;
             const int64_t b = rv.num.i;
-            if (op == "+") return RuntimeValue::MakeInt(a + b);
-            if (op == "-") return RuntimeValue::MakeInt(a - b);
-            if (op == "*") return RuntimeValue::MakeInt(a * b);
+            if (op != "/") return RuntimeValue::MakeInt(CheckedArithmetic(a, b, op, Pos));
             if (b == 0) SemanticError("Деление на ноль", Pos);
             return RuntimeValue::MakeDouble(static_cast<double>(a) / static_cast<double>(b));
         }

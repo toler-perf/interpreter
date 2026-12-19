@@ -57,7 +57,7 @@ std::unique_ptr<StatementNode> Parser::Statement() {
     }
 
     // Остались только конструкции, начинающиеся с идентификатора:
-    // присваивание `id := expr` или вызов процедуры `id(args)`.
+    // присваивание `id = expr` или вызов процедуры `id(args)`.
     auto id = Ident();
     if (IsMatch({TokenType::Assign})) {
         auto ex = Expr();
@@ -70,7 +70,7 @@ std::unique_ptr<StatementNode> Parser::Statement() {
         return std::make_unique<ProcCallNode>(std::move(id), std::move(exlst), pos);
     }
 
-    // Идентификатор есть, но за ним не следует ни ':=' , ни '('.
+    // Идентификатор есть, но за ним не следует ни '=', ни '('.
     ExpectedError({TokenType::Assign, TokenType::LPar});
 }
 
@@ -146,7 +146,7 @@ std::unique_ptr<ExprNode> Parser::Factor() {
 
     if (At({TokenType::Int})) {
         auto tok = NextLexem();
-        return std::make_unique<IntNode>(std::get<int>(tok.Value), pos);
+        return std::make_unique<IntNode>(std::get<int64_t>(tok.Value), pos);
     }
 
     if (At({TokenType::DoubleLiteral})) {

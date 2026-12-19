@@ -7,13 +7,13 @@
 //   statement    := 'if' expr 'then' statement ('else' statement)?
 //                 | 'while' expr 'do' statement
 //                 | '{' statementList '}'
-//                 | ident ':=' expr
+//                 | ident '=' expr
 //                 | ident '(' [expr (',' expr)*] ')'
 //   exprList     := [expr (',' expr)*]
 //   expr         := comp (('<' | '<=' | '>' | '>=' | '==' | '!=') comp)*
 //   comp         := term (('+' | '-' | '||') term)*
 //   term         := factor (('*' | '/' | '&&') factor)*
-//   factor       := INT | DOUBLE | '(' expr ')' | ident | ident '(' exprList ')'
+//   factor       := INT | DOUBLE | STRING | 'True' | 'False' | '(' expr ')' | ident | ident '(' exprList ')'
 //
 // Цепочка expr -> comp -> term -> factor задаёт приоритеты операций:
 // сравнения самые «слабые», затем сложение/вычитание, затем умножение/деление.

@@ -1,35 +1,29 @@
-# Сборочный скрипт проекта interpreter.
-#
-# Проект — учебный интерпретатор: лексер, рекурсивный парсер,
-# AST и pretty printer. Внешних зависимостей нет, достаточно C++20.
-cmake_minimum_required(VERSION 4.3)
-project(interpreter)
+cmake_minimum_required(VERSION 3.20)
+project(interpreter LANGUAGES CXX)
 
-# Используем C++20 (нужны std::variant, std::make_unique и т.п.).
-set(CMAKE_CXX_STANDARD 20)
-
-# Все исходники перечислены явно, чтобы проект собирался без glob-шаблонов.
-add_executable(interpreter main.cpp
-        Common.cpp
-        Common.h
-        LexUnitBase.cpp
-        LexUnitBase.h
-        ParseUnitBase.cpp
-        ParseUnitBase.h
-        LexUnit.cpp
-        LexUnit.h
-        ASTNodes.cpp
-        ParseUnit.cpp
-        PrettyPrinter.cpp
-        AutoVisitor.cpp
-        AutoVisitor.h
-        SymbolTable.cpp
-        SymbolTable.h
-        CalcTypes.cpp
-        CalcTypes.h
-        SemanticCheck.cpp
-        SemanticCheck.h
-        Interpreter.cpp)
+add_executable(interpreter
+    main.cpp
+    ASTNodes.cpp      ASTNodes.h
+    AutoVisitor.cpp   AutoVisitor.h
+    CalcTypes.cpp     CalcTypes.h
+    Common.cpp        Common.h
+    Interpreter.cpp   Interpreter.h
+    LexUnit.cpp       LexUnit.h
+    LexUnitBase.cpp   LexUnitBase.h
+    ParseUnit.cpp     ParseUnit.h
+    ParseUnitBase.cpp ParseUnitBase.h
+    PrettyPrinter.cpp PrettyPrinter.h
+    SemanticCheck.cpp SemanticCheck.h
+    SymbolTable.cpp   SymbolTable.h
+)
+target_compile_features(interpreter PRIVATE cxx_std_20)
 
 include(GNUInstallDirs)
 install(TARGETS interpreter RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+
+include(CTest)
+if(BUILD_TESTING)
+    add_test(NAME cli_regressions COMMAND "${CMAKE_COMMAND}"
+        "-DINTERPRETER=$<TARGET_FILE:interpreter>"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/regressions.cmake")
+endif()
